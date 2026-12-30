@@ -1,0 +1,16 @@
+/* A clay pit with bright snakes */
+:root {
+  color-scheme: dark;
+  --bg: #2a160d; --ink: #fbe9d8; --panel: #4a2a1b; --quiet: #97705a; --button: #b8e04a; --button-ink: #22140c; --focus: #fff;
+  --font: "Trebuchet MS", "Gill Sans", system-ui, sans-serif; --round: 12px; --width: min(1100px, 118dvh);
+}
+.pit { position: relative; border: 6px solid #6d3f28; border-radius: 14px; overflow: hidden; }
+canvas { display: block; width: 100%; aspect-ratio: 48 / 32; touch-action: none; cursor: crosshair; }
+canvas:focus-visible { outline-offset: -4px; }
+#message { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(20px, 4vw, 34px); font-weight: 700; text-align: center; pointer-events: none; text-shadow: 0 2px 0 #22140c, 0 0 12px #22140c; }
+#record { text-align: right; }
+.pad { display: none; grid-template-columns: repeat(3, 72px); gap: 8px; justify-content: center; }
+.pad button { min-height: 60px; font-size: 22px; background: var(--panel); color: var(--ink); touch-action: none; }
+.pad [data-dir="0"] { grid-column: 2; }
+.pad [data-dir="3"] { grid-column: 1; }
+@media (pointer: coarse) { .pad { display: grid; } }

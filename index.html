@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake Pit</title>
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/room.css">
+<link rel="stylesheet" href="assets/style.css">
+<main>
+  <div class="top"><h1>Snake Pit</h1><p id="record"></p></div>
+  <div id="people"></div>
+  <div id="invite"></div>
+  <div class="pit"><canvas id="pit" tabindex="0" role="img" aria-label="The pit. Steer with the arrow keys, or swipe."></canvas><p id="message" aria-live="polite"></p></div>
+  <div class="pad" aria-label="Steering">
+    <button type="button" data-dir="0" aria-label="Up">▲</button>
+    <button type="button" data-dir="3" aria-label="Left">◀</button>
+    <button type="button" data-dir="2" aria-label="Down">▼</button>
+    <button type="button" data-dir="1" aria-label="Right">▶</button>
+  </div>
+  <p class="rules">Steer with the arrow keys or WASD, or swipe on the pit. Eat to grow. Don’t hit the walls or any snake.</p>
+</main>
+<script src="assets/room.js"></script>
+<script src="assets/game.js"></script>
+</html>

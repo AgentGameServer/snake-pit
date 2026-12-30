@@ -1,0 +1,28 @@
+/* What every room needs around the game. Colours come from the variables in style.css. */
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink); font: 17px/1.45 var(--font); touch-action: manipulation; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+button, input { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 6px 16px; border: 0; border-radius: var(--round); background: var(--button); color: var(--button-ink); font-weight: 650; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+main { width: min(100%, var(--width, 720px)); margin: 0 auto; padding: 14px 14px 56px; display: grid; gap: 14px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { font-size: 22px; line-height: 1.15; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.open-invite, .copy button { flex: none; white-space: nowrap; }
+.people { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.people li { display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
+.people li::before { content: ""; flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--chip, var(--quiet)); }
+.people .away { opacity: .55; }
+.notice { padding: 9px 14px; background: var(--panel); border-radius: var(--round); }
+.invite { display: grid; gap: 10px; padding: 18px; background: var(--panel); border-radius: var(--round); }
+.invite h2 { font-size: 19px; }
+.invite.floating { position: fixed; z-index: 5; inset: auto 14px 56px; max-width: 460px; margin: 0 auto; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45); }
+.copy { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.copy input { padding: 8px 12px; border: 2px solid var(--quiet); border-radius: var(--round); background: var(--bg); }
+.close { background: none; color: inherit; text-decoration: underline; }
+.copied:empty { display: none; }
+.toast { position: fixed; z-index: 9; left: 50%; bottom: 64px; translate: -50%; width: max-content; max-width: calc(100% - 28px); padding: 10px 18px; background: var(--ink); color: var(--bg); border-radius: var(--round); }

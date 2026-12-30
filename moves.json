@@ -1,0 +1,8 @@
+[
+  { "player": 0, "msg": { "dir": 0 } },
+  { "player": 1, "msg": { "dir": 2 } },
+  { "player": 0, "msg": { "dir": 1 } },
+  { "player": 0, "msg": { "dir": 4 }, "expect": "rejected" },
+  { "player": 1, "msg": { "dir": "up" }, "expect": "rejected" },
+  { "player": 1, "msg": null, "expect": "rejected" }
+]
