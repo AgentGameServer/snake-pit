@@ -1,17 +1,18 @@
 "use strict";
 const COLOURS = ["#b8e04a", "#ff6f59", "#5cc8ff", "#ffd23f", "#c792ff", "#4be0b0", "#ff9ad5", "#ff9f40", "#8aa8ff", "#e8f1a0", "#f25f8b", "#7be36c", "#64e3ea", "#e0b08a", "#d7d7f5", "#ffb3a7"];
-const TICK = 100, STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const canvas = el("pit"), pen = canvas.getContext("2d");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let view = null, me = null, since = 0;
+let view = null, me = null;
+const steps = new Map(); // When each snake last moved, and how long that step takes
 
-// --- Drawing. Each snake slides from where it was towards where it is, so ten steps a second look smooth. ---
+// --- Drawing. Each snake slides from where it was towards where it is, so its steps look smooth. ---
 function frame(now) {
   requestAnimationFrame(frame);
   if (!view) return;
   const wide = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
   if (canvas.width !== wide) { canvas.width = wide; canvas.height = Math.round(wide * view.h / view.w); }
-  const u = canvas.width / view.w, part = still ? 1 : Math.min(1, (now - since) / TICK);
+  const u = canvas.width / view.w;
   const spot = (cell) => [((cell % view.w) + .5) * u, (Math.floor(cell / view.w) + .5) * u];
 
   pen.fillStyle = "#3b2115";
@@ -30,6 +31,8 @@ function frame(now) {
   pen.lineCap = pen.lineJoin = "round";
   for (const snake of view.snakes) {
     if (!snake.body.length) continue;
+    const step = steps.get(snake.id), part = still || !step ? 1 : Math.max(0, Math.min(1, (now - step.since) / step.pace));
+    pen.globalAlpha = snake.ghost ? .55 : 1;
     const points = snake.body.map(spot), [dx, dy] = STEP[snake.dir];
     const head = points[0], neck = points[1] ?? head, tail = points.at(-1), before = points.at(-2) ?? tail;
     const from = [neck[0] + (head[0] - neck[0]) * part, neck[1] + (head[1] - neck[1]) * part];
@@ -46,6 +49,7 @@ function frame(now) {
       pen.fillStyle = "#fff"; pen.beginPath(); pen.arc(x, y, u * .16, 0, 7); pen.fill();
       pen.fillStyle = "#1c0f09"; pen.beginPath(); pen.arc(x + dx * u * .06, y + dy * u * .06, u * .09, 0, 7); pen.fill();
     }
+    pen.globalAlpha = 1;
     pen.font = `700 ${Math.max(11, u * .8)}px "Trebuchet MS", sans-serif`;
     pen.textAlign = "center";
     pen.fillStyle = "#fbe9d8";
@@ -54,10 +58,14 @@ function frame(now) {
 }
 
 function render(m) {
-  if (view?.tick !== m.view.tick) since = performance.now();
+  for (const snake of m.view.snakes) {
+    const was = view?.snakes.find((s) => s.id === snake.id);
+    if (!was?.body.length || !snake.body.length || snake.waiting) steps.delete(snake.id); // It has just appeared, so there is nothing to slide from.
+    else if (was.body[0] !== snake.body[0]) steps.set(snake.id, { since: performance.now(), pace: snake.pace });
+  }
   view = m.view; me = m.me;
   const mine = view.snakes.find((s) => s.id === me), by = mine?.by && view.snakes.find((s) => s.id === mine.by);
-  const text = !mine || mine.body.length ? "" : by ? `You ran into ${by.name}` : "Ouch! Back in a moment";
+  const text = mine?.waiting ? "Swipe or press an arrow to go" : !mine || mine.body.length ? "" : by ? `You ran into ${by.name}` : "Ouch! Back in a moment";
   if (el("message").textContent !== text) el("message").textContent = text;
   el("record").textContent = view.record ? `Longest: ${view.record.name}, ${view.record.length}` : "";
 }

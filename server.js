@@ -2,6 +2,8 @@
 
 const W = 48, H = 32;
 const START = 4, MAX_LENGTH = 160, RESPAWN_MS = 2500, FOOD = 14, MAX_FOOD = 160;
+// A new snake waits for its first turn, then takes some slow steps, each two ticks long.
+const WAIT_MS = 5000, SLOW_FIRST = 20, SLOW_AGAIN = 10;
 const STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 const at = (x, y) => y * W + x;
@@ -21,7 +23,7 @@ function spawn(state, snake, ctx) {
     if (!best || space > best.space) best = { space, body, dir };
   }
   if (!best) return; // The pit is full. Try again with the next tick.
-  Object.assign(snake, { body: best.body, dir: best.dir, turns: [], grow: 0, deadFor: null });
+  Object.assign(snake, { body: best.body, dir: best.dir, turns: [], grow: 0, deadFor: null, wait: WAIT_MS, ghost: true, half: true });
 }
 
 function feed(state, ctx) {
@@ -49,7 +51,7 @@ export default {
     const used = Object.values(state.snakes).map((s) => s.colour);
     let colour = 0;
     while (used.includes(colour)) colour++;
-    const snake = { name: player.name, colour, body: [], dir: 1, turns: [], grow: 0, deadFor: null, best: 0, by: null };
+    const snake = { name: player.name, colour, body: [], dir: 1, turns: [], grow: 0, deadFor: null, best: 0, by: null, wait: 0, slow: SLOW_FIRST, half: true, ghost: true };
     state.snakes[player.id] = snake;
     spawn(state, snake, ctx);
   },
@@ -64,6 +66,10 @@ export default {
     if (!snake) ctx.reject("You are not in the pit");
     if (!Number.isInteger(dir) || dir < 0 || dir > 3) ctx.reject("Unknown direction");
     if (!snake.body.length) return;
+    if (snake.wait > 0) { // The first turn sets it off, and it may turn right round.
+      snake.wait = 0;
+      if (dir === (snake.dir + 2) % 4) { snake.body.reverse(); snake.dir = dir; }
+    }
     // Two turns can wait, so a quick U-turn works.
     const last = snake.turns.length ? snake.turns[snake.turns.length - 1] : snake.dir;
     if (dir % 2 !== last % 2 && snake.turns.length < 2) snake.turns.push(dir);
@@ -72,7 +78,15 @@ export default {
   onTick(state, dt, ctx) {
     state.tick += 1;
     const all = Object.entries(state.snakes);
-    const moving = all.filter(([, s]) => s.body.length);
+    const moving = all.filter(([, s]) => {
+      if (!s.body.length) return false;
+      if (s.wait > 0) { s.wait -= dt; return false; }
+      if (!(s.slow > 0)) return true;
+      s.half = !s.half;
+      if (s.half) return false;
+      s.slow -= 1;
+      return true;
+    });
     const food = new Set(state.food);
 
     for (const [, snake] of moving) {
@@ -86,11 +100,12 @@ export default {
 
     // Everyone has moved their tail, so now see whose head runs into something.
     const owner = new Map();
-    for (const [id, snake] of moving) for (const cell of snake.body) owner.set(cell, id);
+    for (const [id, snake] of all) if (!snake.ghost) for (const cell of snake.body) owner.set(cell, id);
     const heads = new Map();
-    for (const [, snake] of moving) heads.set(snake.next, (heads.get(snake.next) || 0) + 1);
+    for (const [, snake] of moving) if (!snake.ghost) heads.set(snake.next, (heads.get(snake.next) || 0) + 1);
     const dead = [];
     for (const [id, snake] of moving) {
+      if (snake.next !== -1 && snake.ghost) continue;
       if (snake.next !== -1 && !owner.has(snake.next) && heads.get(snake.next) === 1) continue;
       const by = owner.get(snake.next);
       dead.push(snake);
@@ -108,7 +123,13 @@ export default {
     for (const snake of dead) {
       // Every other piece becomes food.
       snake.body.forEach((cell, i) => { if (i % 2 === 0 && food.size < MAX_FOOD) food.add(cell); });
-      Object.assign(snake, { body: [], turns: [], grow: 0, deadFor: 0 });
+      Object.assign(snake, { body: [], turns: [], grow: 0, deadFor: 0, slow: SLOW_AGAIN });
+    }
+    // Snakes pass through a new one until it has set off and is clear of the others, or its slow steps are over.
+    for (const [, snake] of moving) {
+      if (!snake.ghost) continue;
+      const others = new Set(all.flatMap(([, s]) => (s === snake ? [] : s.body)));
+      if (!(snake.slow > 0) || !snake.body.some((cell) => others.has(cell))) snake.ghost = false;
     }
     state.food = [...food];
 
@@ -123,7 +144,7 @@ export default {
   view(state) {
     return {
       w: W, h: H, tick: state.tick, food: state.food, record: state.record,
-      snakes: Object.entries(state.snakes).map(([id, s]) => ({ id, name: s.name, colour: s.colour, body: s.body, dir: s.dir, best: s.best, by: s.by })),
+      snakes: Object.entries(state.snakes).map(([id, s]) => ({ id, name: s.name, colour: s.colour, body: s.body, dir: s.dir, best: s.best, by: s.by, waiting: s.wait > 0, ghost: !!s.ghost, pace: s.slow > 0 ? 200 : 100 })),
     };
   },
 };
